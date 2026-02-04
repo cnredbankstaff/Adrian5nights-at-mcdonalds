@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Five Nights at McDonald's</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&amp;family=Special+Elite&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .font-creepy {
+      font-family: 'Creepster', cursive;
+    }
+    
+    .font-typewriter {
+      font-family: 'Special Elite', monospace;
+    }
+    
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+      25%, 75% { opacity: 0.9; }
+    }
+    
+    @keyframes static-noise {
+      0% { background-position: 0 0; }
+      100% { background-position: 100% 100%; }
+    }
+    
+    @keyframes jumpscare {
+      0% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+      20% { transform: scale(1.5) rotate(5deg); opacity: 1; }
+      40% { transform: scale(1.3) rotate(-3deg); }
+      60% { transform: scale(1.6) rotate(2deg); }
+      80% { transform: scale(1.4) rotate(-1deg); }
+      100% { transform: scale(1.5) rotate(0deg); opacity: 1; }
+    }
+    
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 0, 0.5); }
+      50% { box-shadow: 0 0 40px rgba(255, 0, 0, 0.8); }
+    }
+    
+    @keyframes door-close {
+      0% { height: 0%; }
+      100% { height: 100%; }
+    }
+    
+    .animate-flicker {
+      animation: flicker 0.5s infinite;
+    }
+    
+    .animate-jumpscare {
+      animation: jumpscare 0.5s ease-out forwards;
+    }
+    
+    .animate-pulse-red {
+      animation: pulse-red 1s infinite;
+    }
+    
+    .static-overlay {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+      animation: static-noise 0.1s infinite linear;
+    }
+    
+    .camera-view {
+      background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+    }
+    
+    .door-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-black text-white overflow-hidden">
+  <div id="app" class="h-full w-full relative"><!-- Title Screen -->
+   <div id="title-screen" class="h-full w-full flex flex-col items-center justify-center bg-gradient-to-b from-red-950 to-black">
+    <div class="text-center">
+     <h1 id="game-title" class="font-creepy text-6xl md:text-8xl text-yellow-400 mb-4 animate-flicker drop-shadow-[0_0_30px_rgba(255,200,0,0.5)]">Five Nights at McDonald's</h1>
+     <p class="font-typewriter text-red-500 text-xl mb-8">Can you survive until 6 AM?</p>
+     <div class="flex gap-8 justify-center mb-12">
+      <div class="text-center">
+       <div class="w-24 h-24 rounded-full bg-red-600 flex items-center justify-center text-5xl mb-2 shadow-lg shadow-red-500/50">
+        🤡
+       </div>
+       <p class="font-typewriter text-sm text-gray-400">Ronald</p>
+      </div>
+      <div class="text-center">
+       <div class="w-24 h-24 rounded-full bg-purple-600 flex items-center justify-center text-5xl mb-2 shadow-lg shadow-purple-500/50">
+        👾
+       </div>
+       <p class="font-typewriter text-sm text-gray-400">Grimace</p>
+      </div>
+      <div class="text-center">
+       <div class="w-24 h-24 rounded-full bg-pink-500 flex items-center justify-center text-5xl mb-2 shadow-lg shadow-pink-500/50">
+        🐦
+       </div>
+       <p class="font-typewriter text-sm text-gray-400">Birdie</p>
+      </div>
+     </div><button id="start-btn" class="font-creepy text-3xl bg-yellow-500 hover:bg-yellow-400 text-red-900 px-12 py-4 rounded-lg transition-all transform hover:scale-105 shadow-lg shadow-yellow-500/30"> START SHIFT </button>
+     <p class="font-typewriter text-gray-500 text-sm mt-8">Night Security Position - $4.25/hr</p>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="h-full w-full hidden"><!-- Top HUD -->
+    <div class="absolute top-0 left-0 right-0 z-30 flex justify-between items-start p-4 bg-gradient-to-b from-black/80 to-transparent">
+     <div class="font-typewriter">
+      <div class="text-2xl text-yellow-400" id="time-display">
+       12:00 AM
+      </div>
+      <div class="text-sm text-gray-400">
+       Night 1
+      </div>
+     </div>
+     <div class="text-right font-typewriter">
+      <div class="text-sm text-gray-400">
+       Power
+      </div>
+      <div class="flex items-center gap-2">
+       <div class="w-32 h-4 bg-gray-800 rounded overflow-hidden">
+        <div id="power-bar" class="h-full bg-green-500 transition-all duration-300" style="width: 100%"></div>
+       </div><span id="power-text" class="text-green-400">100%</span>
+      </div>
+     </div>
+    </div><!-- Main View Area -->
+    <div class="h-full w-full flex"><!-- Left Door Control -->
+     <div class="w-20 md:w-32 h-full flex flex-col items-center justify-center bg-gray-900 border-r-2 border-gray-800 relative z-20">
+      <div id="left-door" class="absolute inset-0 bg-gray-700 origin-top hidden" style="height: 100%"></div><button id="left-door-btn" class="door-btn relative z-10 bg-red-600 hover:bg-red-500 text-white font-bold py-4 px-3 rounded-lg transition-all text-sm md:text-base"> LEFT<br>
+       DOOR </button>
+      <div id="left-indicator" class="mt-4 w-4 h-4 rounded-full bg-gray-600"></div>
+      <div id="left-animatronic" class="absolute bottom-20 text-4xl hidden">
+       🤡
+      </div>
+     </div><!-- Camera View -->
+     <div class="flex-1 h-full relative camera-view">
+      <div class="absolute inset-0 static-overlay opacity-20 pointer-events-none"></div><!-- Camera Feed -->
+      <div id="camera-feed" class="h-full w-full flex items-center justify-center relative">
+       <div id="camera-content" class="text-center">
+        <div class="font-typewriter text-gray-500 text-lg mb-4" id="camera-name">
+         CAM 1A - DINING AREA
+        </div><!-- Room visualization -->
+        <div id="room-view" class="w-full max-w-lg mx-auto h-64 bg-gray-900 rounded-lg relative overflow-hidden border-2 border-gray-700"><!-- McDonald's themed room -->
+         <div class="absolute inset-0 bg-gradient-to-b from-gray-800 to-gray-900"><!-- Tables -->
+          <div class="absolute bottom-4 left-4 w-12 h-8 bg-red-800 rounded"></div>
+          <div class="absolute bottom-4 right-4 w-12 h-8 bg-red-800 rounded"></div>
+          <div class="absolute bottom-4 left-1/2 -translate-x-1/2 w-16 h-10 bg-yellow-700 rounded"></div>
+         </div><!-- Animatronic positions in room -->
+         <div id="room-ronald" class="absolute text-4xl transition-all duration-1000" style="bottom: 20px; left: 20%;">
+          🤡
+         </div>
+         <div id="room-grimace" class="absolute text-4xl transition-all duration-1000" style="bottom: 20px; left: 50%;">
+          👾
+         </div>
+         <div id="room-birdie" class="absolute text-4xl transition-all duration-1000" style="bottom: 20px; left: 75%;">
+          🐦
+         </div>
+        </div>
+       </div><!-- Camera static effect on switch -->
+       <div id="camera-static" class="absolute inset-0 bg-white hidden pointer-events-none"></div>
+      </div><!-- Camera selector -->
+      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 flex-wrap justify-center max-w-md px-4"><button class="cam-btn bg-gray-800 hover:bg-gray-700 text-xs md:text-sm px-3 py-2 rounded font-typewriter border border-gray-600 active" data-cam="1">CAM 1</button> <button class="cam-btn bg-gray-800 hover:bg-gray-700 text-xs md:text-sm px-3 py-2 rounded font-typewriter border border-gray-600" data-cam="2">CAM 2</button> <button class="cam-btn bg-gray-800 hover:bg-gray-700 text-xs md:text-sm px-3 py-2 rounded font-typewriter border border-gray-600" data-cam="3">CAM 3</button> <button class="cam-btn bg-gray-800 hover:bg-gray-700 text-xs md:text-sm px-3 py-2 rounded font-typewriter border border-gray-600" data-cam="4">CAM 4</button>
+      </div>
+     </div><!-- Right Door Control -->
+     <div class="w-20 md:w-32 h-full flex flex-col items-center justify-center bg-gray-900 border-l-2 border-gray-800 relative z-20">
+      <div id="right-door" class="absolute inset-0 bg-gray-700 origin-top hidden" style="height: 100%"></div><button id="right-door-btn" class="door-btn relative z-10 bg-red-600 hover:bg-red-500 text-white font-bold py-4 px-3 rounded-lg transition-all text-sm md:text-base"> RIGHT<br>
+       DOOR </button>
+      <div id="right-indicator" class="mt-4 w-4 h-4 rounded-full bg-gray-600"></div>
+      <div id="right-animatronic" class="absolute bottom-20 text-4xl hidden">
+       👾
+      </div>
+     </div>
+    </div><!-- Warning overlay -->
+    <div id="warning-overlay" class="absolute inset-0 bg-red-900/30 pointer-events-none hidden animate-pulse-red z-40"></div>
+   </div><!-- Jumpscare Screen -->
+   <div id="jumpscare-screen" class="h-full w-full hidden fixed inset-0 bg-black z-50 flex items-center justify-center">
+    <div id="jumpscare-character" class="text-[200px] animate-jumpscare">
+     🤡
+    </div>
+   </div><!-- Game Over Screen -->
+   <div id="gameover-screen" class="h-full w-full hidden flex flex-col items-center justify-center bg-black z-50">
+    <h2 class="font-creepy text-6xl text-red-600 mb-4 animate-flicker">GAME OVER</h2>
+    <p class="font-typewriter text-gray-500 text-xl mb-8">You didn't survive the night...</p><button id="retry-btn" class="font-creepy text-2xl bg-red-600 hover:bg-red-500 text-white px-8 py-3 rounded-lg transition-all"> TRY AGAIN </button>
+   </div><!-- Win Screen -->
+   <div id="win-screen" class="h-full w-full hidden flex flex-col items-center justify-center bg-gradient-to-b from-yellow-900 to-black z-50">
+    <h2 class="font-creepy text-6xl text-yellow-400 mb-4">6:00 AM</h2>
+    <p class="font-typewriter text-green-400 text-2xl mb-4">YOU SURVIVED!</p>
+    <p class="font-typewriter text-gray-400 mb-8">Shift Complete - See you tomorrow night...</p><button id="play-again-btn" class="font-creepy text-2xl bg-yellow-500 hover:bg-yellow-400 text-red-900 px-8 py-3 rounded-lg transition-all"> PLAY AGAIN </button>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: "Five Nights at McDonald's"
+    };
+
+    let config = { ...defaultConfig };
+
+    // Game state
+    let gameState = {
+      running: false,
+      time: 0,
+      power: 100,
+      leftDoorClosed: false,
+      rightDoorClosed: false,
+      currentCam: 1,
+      animatronics: {
+        ronald: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.02 },
+        grimace: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.015 },
+        birdie: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.025 }
+      }
+    };
+
+    let gameLoop;
+    let powerLoop;
+
+    // DOM elements
+    const titleScreen = document.getElementById('title-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const jumpscareScreen = document.getElementById('jumpscare-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const winScreen = document.getElementById('win-screen');
+    const timeDisplay = document.getElementById('time-display');
+    const powerBar = document.getElementById('power-bar');
+    const powerText = document.getElementById('power-text');
+    const leftDoor = document.getElementById('left-door');
+    const rightDoor = document.getElementById('right-door');
+    const leftIndicator = document.getElementById('left-indicator');
+    const rightIndicator = document.getElementById('right-indicator');
+    const leftAnimatronic = document.getElementById('left-animatronic');
+    const rightAnimatronic = document.getElementById('right-animatronic');
+    const warningOverlay = document.getElementById('warning-overlay');
+    const jumpscareCharacter = document.getElementById('jumpscare-character');
+    const cameraName = document.getElementById('camera-name');
+
+    // Camera names
+    const cameraNames = {
+      1: 'CAM 1A - DINING AREA',
+      2: 'CAM 2 - PLAY PLACE',
+      3: 'CAM 3 - KITCHEN',
+      4: 'CAM 4 - HALLWAY'
+    };
+
+    function startGame() {
+      gameState = {
+        running: true,
+        time: 0,
+        power: 100,
+        leftDoorClosed: false,
+        rightDoorClosed: false,
+        currentCam: 1,
+        animatronics: {
+          ronald: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.02 },
+          grimace: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.015 },
+          birdie: { position: 0, atLeftDoor: false, atRightDoor: false, moveChance: 0.025 }
+        }
+      };
+
+      titleScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      gameoverScreen.classList.add('hidden');
+      winScreen.classList.add('hidden');
+      jumpscareScreen.classList.add('hidden');
+
+      updateDoors();
+      updatePower();
+      updateTime();
+      updateAnimatronicDisplay();
+
+      gameLoop = setInterval(gameTick, 1000);
+      powerLoop = setInterval(powerTick, 500);
+    }
+
+    function gameTick() {
+      if (!gameState.running) return;
+
+      gameState.time += 1;
+      updateTime();
+
+      if (gameState.time >= 360) {
+        winGame();
+        return;
+      }
+
+      moveAnimatronics();
+      checkForAttack();
+    }
+
+    function powerTick() {
+      if (!gameState.running) return;
+
+      let drain = 0.1;
+      if (gameState.leftDoorClosed) drain += 0.3;
+      if (gameState.rightDoorClosed) drain += 0.3;
+
+      gameState.power -= drain;
+      updatePower();
+
+      if (gameState.power <= 0) {
+        gameState.power = 0;
+        powerOutage();
+      }
+    }
+
+    function moveAnimatronics() {
+      const anims = gameState.animatronics;
+      const timeMultiplier = 1 + (gameState.time / 360) * 2;
+
+      Object.keys(anims).forEach(name => {
+        const anim = anims[name];
+        
+        if (anim.atLeftDoor || anim.atRightDoor) return;
+
+        if (Math.random() < anim.moveChance * timeMultiplier) {
+          anim.position++;
+          
+          if (anim.position >= 5) {
+            if (name === 'birdie' || (name === 'ronald' && Math.random() > 0.5)) {
+              anim.atRightDoor = true;
+            } else {
+              anim.atLeftDoor = true;
+            }
+          }
+        }
+      });
+
+      updateAnimatronicDisplay();
+    }
+
+    function updateAnimatronicDisplay() {
+      const anims = gameState.animatronics;
+      
+      const roomRonald = document.getElementById('room-ronald');
+      const roomGrimace = document.getElementById('room-grimace');
+      const roomBirdie = document.getElementById('room-birdie');
+
+      roomRonald.style.opacity = anims.ronald.position < 5 ? '1' : '0.3';
+      roomGrimace.style.opacity = anims.grimace.position < 5 ? '1' : '0.3';
+      roomBirdie.style.opacity = anims.birdie.position < 5 ? '1' : '0.3';
+
+      roomRonald.style.bottom = `${20 + anims.ronald.position * 15}px`;
+      roomGrimace.style.bottom = `${20 + anims.grimace.position * 15}px`;
+      roomBirdie.style.bottom = `${20 + anims.birdie.position * 15}px`;
+
+      let leftThreat = false;
+      let rightThreat = false;
+
+      if (anims.ronald.atLeftDoor) {
+        leftAnimatronic.textContent = '🤡';
+        leftAnimatronic.classList.remove('hidden');
+        leftThreat = true;
+      } else if (anims.grimace.atLeftDoor) {
+        leftAnimatronic.textContent = '👾';
+        leftAnimatronic.classList.remove('hidden');
+        leftThreat = true;
+      } else {
+        leftAnimatronic.classList.add('hidden');
+      }
+
+      if (anims.birdie.atRightDoor) {
+        rightAnimatronic.textContent = '🐦';
+        rightAnimatronic.classList.remove('hidden');
+        rightThreat = true;
+      } else if (anims.ronald.atRightDoor) {
+        rightAnimatronic.textContent = '🤡';
+        rightAnimatronic.classList.remove('hidden');
+        rightThreat = true;
+      } else if (anims.grimace.atRightDoor) {
+        rightAnimatronic.textContent = '👾';
+        rightAnimatronic.classList.remove('hidden');
+        rightThreat = true;
+      } else {
+        rightAnimatronic.classList.add('hidden');
+      }
+
+      warningOverlay.classList.toggle('hidden', !leftThreat && !rightThreat);
+    }
+
+    function checkForAttack() {
+      const anims = gameState.animatronics;
+
+      Object.keys(anims).forEach(name => {
+        const anim = anims[name];
+        
+        if (anim.atLeftDoor && !gameState.leftDoorClosed) {
+          if (Math.random() < 0.15) {
+            triggerJumpscare(name);
+          }
+        }
+        
+        if (anim.atRightDoor && !gameState.rightDoorClosed) {
+          if (Math.random() < 0.15) {
+            triggerJumpscare(name);
+          }
+        }
+
+        if (anim.atLeftDoor && gameState.leftDoorClosed) {
+          if (Math.random() < 0.1) {
+            anim.atLeftDoor = false;
+            anim.position = 2;
+          }
+        }
+        
+        if (anim.atRightDoor && gameState.rightDoorClosed) {
+          if (Math.random() < 0.1) {
+            anim.atRightDoor = false;
+            anim.position = 2;
+          }
+        }
+      });
+    }
+
+    function triggerJumpscare(animName) {
+      gameState.running = false;
+      clearInterval(gameLoop);
+      clearInterval(powerLoop);
+
+      const emojis = { ronald: '🤡', grimace: '👾', birdie: '🐦' };
+      jumpscareCharacter.textContent = emojis[animName];
+      
+      jumpscareScreen.classList.remove('hidden');
+      jumpscareCharacter.classList.remove('animate-jumpscare');
+      void jumpscareCharacter.offsetWidth;
+      jumpscareCharacter.classList.add('animate-jumpscare');
+
+      setTimeout(() => {
+        jumpscareScreen.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        gameoverScreen.classList.remove('hidden');
+      }, 1500);
+    }
+
+    function powerOutage() {
+      gameState.leftDoorClosed = false;
+      gameState.rightDoorClosed = false;
+      updateDoors();
+
+      setTimeout(() => {
+        if (gameState.running) {
+          const anims = Object.keys(gameState.animatronics);
+          triggerJumpscare(anims[Math.floor(Math.random() * anims.length)]);
+        }
+      }, 3000);
+    }
+
+    function winGame() {
+      gameState.running = false;
+      clearInterval(gameLoop);
+      clearInterval(powerLoop);
+
+      gameScreen.classList.add('hidden');
+      winScreen.classList.remove('hidden');
+    }
+
+    function updateTime() {
+      const hours = Math.floor(gameState.time / 60);
+      const displayHour = hours === 0 ? 12 : hours;
+      const suffix = hours < 6 ? 'AM' : 'AM';
+      timeDisplay.textContent = `${displayHour}:00 ${suffix}`;
+    }
+
+    function updatePower() {
+      const power = Math.max(0, Math.round(gameState.power));
+      powerBar.style.width = `${power}%`;
+      powerText.textContent = `${power}%`;
+
+      if (power > 50) {
+        powerBar.className = 'h-full bg-green-500 transition-all duration-300';
+        powerText.className = 'text-green-400';
+      } else if (power > 25) {
+        powerBar.className = 'h-full bg-yellow-500 transition-all duration-300';
+        powerText.className = 'text-yellow-400';
+      } else {
+        powerBar.className = 'h-full bg-red-500 transition-all duration-300';
+        powerText.className = 'text-red-400';
+      }
+    }
+
+    function updateDoors() {
+      leftDoor.classList.toggle('hidden', !gameState.leftDoorClosed);
+      rightDoor.classList.toggle('hidden', !gameState.rightDoorClosed);
+      
+      leftIndicator.className = `mt-4 w-4 h-4 rounded-full ${gameState.leftDoorClosed ? 'bg-red-500' : 'bg-gray-600'}`;
+      rightIndicator.className = `mt-4 w-4 h-4 rounded-full ${gameState.rightDoorClosed ? 'bg-red-500' : 'bg-gray-600'}`;
+    }
+
+    document.getElementById('left-door-btn').addEventListener('click', () => {
+      if (!gameState.running || gameState.power <= 0) return;
+      gameState.leftDoorClosed = !gameState.leftDoorClosed;
+      updateDoors();
+    });
+
+    document.getElementById('right-door-btn').addEventListener('click', () => {
+      if (!gameState.running || gameState.power <= 0) return;
+      gameState.rightDoorClosed = !gameState.rightDoorClosed;
+      updateDoors();
+    });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cam = parseInt(btn.dataset.cam);
+        gameState.currentCam = cam;
+        
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active', 'bg-green-700'));
+        btn.classList.add('active', 'bg-green-700');
+        
+        const cameraStatic = document.getElementById('camera-static');
+        cameraStatic.classList.remove('hidden');
+        setTimeout(() => cameraStatic.classList.add('hidden'), 100);
+        
+        cameraName.textContent = cameraNames[cam];
+      });
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('retry-btn').addEventListener('click', startGame);
+    document.getElementById('play-again-btn').addEventListener('click', startGame);
+
+    async function onConfigChange(cfg) {
+      document.getElementById('game-title').textContent = cfg.game_title || defaultConfig.game_title;
+    }
+
+    function mapToCapabilities(cfg) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(cfg) {
+      return new Map([
+        ['game_title', cfg.game_title || defaultConfig.game_title]
+      ]);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c8d6c0b55d043a0',t:'MTc3MDI0MjIyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
